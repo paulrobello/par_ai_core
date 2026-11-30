@@ -31,7 +31,7 @@ jobs:
           uv build --out-dir release-dist
           test -f "release-dist/par_ai_core-$VERSION-py3-none-any.whl"
           test -f "release-dist/par_ai_core-$VERSION.tar.gz"
-          test "$(find release-dist -maxdepth 1 -type f | wc -l | tr -d ' ')" = 2
+          test "$(find release-dist -maxdepth 1 -type f ! -name .gitignore | wc -l | tr -d ' ')" = 2
         timeout-minutes: 15
 
       - name: Sign the dists with Sigstore
