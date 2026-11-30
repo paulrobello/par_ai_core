@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage
 
 from par_ai_core.search_utils import (
     SearchResult,
@@ -318,7 +319,7 @@ def test_youtube_search_with_transcript_and_summary(mock_build):
         # Mock LLM for summary
         mock_llm = MagicMock(spec=BaseChatModel)
         mock_llm.name = "test_llm"
-        mock_llm.invoke.return_value.content = "Summary of transcript"
+        mock_llm.invoke.return_value = AIMessage(content="Summary of transcript")
 
         results = youtube_search(
             "test query",

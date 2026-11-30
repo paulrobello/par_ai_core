@@ -2,21 +2,25 @@
 
 from __future__ import annotations
 
+import json
 import os
 from unittest.mock import ANY, MagicMock, patch
 
+import httpx
 import pytest
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models import BaseChatModel, BaseLanguageModel
+from langchain_core.messages import HumanMessage, ToolMessage
 
 from par_ai_core.llm_config import (
     LlmConfig,
     LlmMode,
     LlmProvider,
     LlmRunManager,
+    ReasoningEffort,
     llm_run_manager,
 )
-from par_ai_core.llm_providers import provider_env_key_names
+from par_ai_core.llm_providers import provider_env_key_names, provider_light_models
 
 
 def test_llm_config_init() -> None:
@@ -1073,3 +1077,103 @@ def test_openrouter_setup() -> None:
         mock_chat.return_value = mock_instance
         config.build_chat_model()
         mock_chat.assert_called_once()
+
+
+def test_openai_light_luna_requests_use_responses(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise the actual LangChain/OpenAI request and tool result round trip offline."""
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("NO_PROXY", "*")
+    monkeypatch.setenv("no_proxy", "*")
+    requests: list[dict] = []
+
+    def send(_client: httpx.Client, request: httpx.Request, **_kwargs: object) -> httpx.Response:
+        assert request.url.path == "/v1/responses"
+        payload = json.loads(request.content)
+        requests.append(payload)
+        output = (
+            [
+                {"type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "opaque_fixture"},
+                {
+                    "type": "function_call",
+                    "call_id": "call_1",
+                    "id": "fc_1",
+                    "name": "lookup",
+                    "arguments": '{"value":"reef"}',
+                    "status": "completed",
+                },
+            ]
+            if len(requests) == 1
+            else [
+                {
+                    "type": "message",
+                    "id": "msg_1",
+                    "role": "assistant",
+                    "status": "completed",
+                    "content": [{"type": "output_text", "text": "Found it.", "annotations": []}],
+                }
+            ]
+        )
+        return httpx.Response(
+            200,
+            json={
+                "object": "response",
+                "id": f"resp_{len(requests)}",
+                "created_at": 0,
+                "model": "gpt-6-luna",
+                "status": "completed",
+                "output": output,
+                "usage": {"input_tokens": 10, "output_tokens": 3, "total_tokens": 13},
+            },
+            request=request,
+        )
+
+    monkeypatch.setattr(httpx.Client, "send", send)
+
+    def lookup(value: str) -> str:
+        """Find a value."""
+        return value
+
+    cfg = LlmConfig(
+        provider=LlmProvider.OPENAI,
+        model_name=provider_light_models[LlmProvider.OPENAI],
+        streaming=False,
+        max_output_tokens=512,
+        reasoning_effort=ReasoningEffort.LOW,
+        temperature=0.2,
+        top_p=0.5,
+        seed=17,
+    )
+    chat = cfg.build_chat_model().bind_tools([lookup])
+    user = HumanMessage(content="Find reef")
+    first = chat.invoke([user])
+    assert first.tool_calls == [{"name": "lookup", "args": {"value": "reef"}, "id": "call_1", "type": "tool_call"}]
+    result = chat.invoke([user, first, ToolMessage(content="reef", tool_call_id="call_1")])
+    assert result.text == "Found it."
+    assert result.usage_metadata is not None
+    assert result.usage_metadata["total_tokens"] == 13
+    assert requests[0]["model"] == "gpt-6-luna"
+    assert requests[0]["reasoning"] == {"effort": "low"}
+    assert requests[0]["max_output_tokens"] == 512
+    assert requests[0]["store"] is False
+    assert not {"temperature", "top_p", "seed"} & requests[0].keys()
+    assert requests[0]["tools"][0]["name"] == "lookup"
+    assert any(
+        item.get("type") == "reasoning" and item.get("encrypted_content") == "opaque_fixture"
+        for item in requests[1]["input"]
+    )
+    assert "previous_response_id" not in requests[1]
+    assert any(
+        item.get("type") == "function_call_output" and item.get("call_id") == "call_1" for item in requests[1]["input"]
+    )
+
+
+def test_luna_responses_route_preserves_streaming(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("NO_PROXY", "*")
+    monkeypatch.setenv("no_proxy", "*")
+    from langchain_openai import ChatOpenAI
+
+    chat = LlmConfig(provider=LlmProvider.OPENAI, model_name="gpt-6-luna", streaming=True).build_chat_model()
+    assert isinstance(chat, ChatOpenAI)
+    assert chat.use_responses_api is True
+    assert chat.streaming is True

@@ -35,6 +35,7 @@ from pydantic import SecretStr
 
 from par_ai_core.llm_providers import (
     OLLAMA_HOST,
+    OPENAI_LUNA_MODEL,
     LlmProvider,
     is_provider_api_key_set,
     provider_base_urls,
@@ -442,6 +443,25 @@ class LlmConfig:
                 )
             if self.mode == LlmMode.CHAT:
                 from langchain_openai import ChatOpenAI
+
+                if self.provider == LlmProvider.OPENAI and self.model_name.lower() == OPENAI_LUNA_MODEL:
+                    # Luna needs Responses for tools when reasoning is enabled.
+                    # Keep the legacy LangChain message shape for CLI consumers.
+                    return ChatOpenAI(
+                        api_key=api_key,
+                        model=self.model_name,
+                        extra_body=self.extra_body,
+                        stream_usage=True,
+                        streaming=self.streaming,
+                        base_url=self.base_url,
+                        timeout=self.timeout,
+                        max_tokens=self.max_output_tokens,  # type: ignore[reportCallIssue]
+                        disable_streaming=not self.streaming,
+                        reasoning_effort=self.reasoning_effort,
+                        use_responses_api=True,
+                        output_version="v0",
+                        store=False,
+                    )
 
                 return ChatOpenAI(
                     api_key=api_key,
@@ -891,7 +911,8 @@ class LlmConfig:
         cfg = self.clone()
         if _is_reasoning_model(cfg.model_name):
             cfg.temperature = 1
-            cfg.streaming = False
+            if not (cfg.provider == LlmProvider.OPENAI and cfg.model_name.lower() == OPENAI_LUNA_MODEL):
+                cfg.streaming = False
         else:
             cfg.reasoning_effort = None
 
@@ -994,15 +1015,16 @@ _ENV_NUMERIC_FIELDS: tuple[tuple[str, str, type], ...] = (
 # Prefixes of OpenAI reasoning models that take ``reasoning_effort`` and require
 # ``temperature=1``. The inline ``startswith`` chain was duplicated across
 # ``build_llm_model`` and ``build_chat_model`` and missed ``gpt-5``/``gpt-5-mini``
-# (no dot) and ``o4-mini``; ``provider_light_models`` defaults to ``gpt-5-mini``,
-# which the old check wrongly excluded (QA-009).
+# (no dot) and ``o4-mini``, which the old check wrongly excluded (QA-009).
+# Luna is also a reasoning model; its dedicated Responses builder omits
+# incompatible sampling settings and supports streaming.
 _REASONING_MODEL_PREFIXES: tuple[str, ...] = ("o1", "o3", "o4", "gpt-5")
 
 
 def _is_reasoning_model(model_name: str) -> bool:
     """Return True if ``model_name`` is an OpenAI reasoning-family model."""
     name = model_name.lower()
-    return any(name.startswith(prefix) for prefix in _REASONING_MODEL_PREFIXES)
+    return name == OPENAI_LUNA_MODEL or any(name.startswith(prefix) for prefix in _REASONING_MODEL_PREFIXES)
 
 
 class LlmRunManager:

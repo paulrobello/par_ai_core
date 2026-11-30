@@ -327,15 +327,13 @@ def summarize_content(content: str, llm: BaseChatModel) -> str:
         Do not include the content itself.
         Do not include a preamble such as "Summary of the content:"
         """
-        return str(
-            llm.invoke(
-                [
-                    SystemMessage(content=summarize_content_instructions),
-                    HumanMessage(content=content),
-                ],
-                config=llm_run_manager.get_runnable_config_by_model(model_name),
-            ).content
-        )
+        return llm.invoke(
+            [
+                SystemMessage(content=summarize_content_instructions),
+                HumanMessage(content=content),
+            ],
+            config=llm_run_manager.get_runnable_config_by_model(model_name),
+        ).text
     else:
         # Content is too large, chunk it
         chunks = _chunk_text(content, max_content_tokens, model_name)
@@ -357,15 +355,13 @@ def summarize_content(content: str, llm: BaseChatModel) -> str:
             Focus on the most important information from this section.
             """
 
-            chunk_summary = str(
-                llm.invoke(
-                    [
-                        SystemMessage(content=chunk_instructions),
-                        HumanMessage(content=chunk),
-                    ],
-                    config=llm_run_manager.get_runnable_config_by_model(model_name),
-                ).content
-            )
+            chunk_summary = llm.invoke(
+                [
+                    SystemMessage(content=chunk_instructions),
+                    HumanMessage(content=chunk),
+                ],
+                config=llm_run_manager.get_runnable_config_by_model(model_name),
+            ).text
             chunk_summaries.append(chunk_summary)
 
         # Combine chunk summaries into a final summary
@@ -385,12 +381,10 @@ def summarize_content(content: str, llm: BaseChatModel) -> str:
         Focus on creating a cohesive summary that captures the main themes and important details from all chunks.
         """
 
-        return str(
-            llm.invoke(
-                [
-                    SystemMessage(content=final_instructions),
-                    HumanMessage(content=combined_summaries),
-                ],
-                config=llm_run_manager.get_runnable_config_by_model(model_name),
-            ).content
-        )
+        return llm.invoke(
+            [
+                SystemMessage(content=final_instructions),
+                HumanMessage(content=combined_summaries),
+            ],
+            config=llm_run_manager.get_runnable_config_by_model(model_name),
+        ).text

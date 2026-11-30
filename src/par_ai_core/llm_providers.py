@@ -131,10 +131,12 @@ provider_default_models: dict[LlmProvider, str] = {
     LlmProvider.AZURE: "gpt-4o",
 }
 
+OPENAI_LUNA_MODEL = "gpt-6-luna"
+
 provider_light_models: dict[LlmProvider, str] = {
     LlmProvider.OLLAMA: "",
     LlmProvider.LLAMACPP: "default",
-    LlmProvider.OPENAI: "gpt-5-mini",
+    LlmProvider.OPENAI: OPENAI_LUNA_MODEL,
     LlmProvider.GROQ: "llama-3.3-70b-versatile",
     LlmProvider.XAI: "grok-3-mini",
     LlmProvider.ANTHROPIC: "claude-3-5-haiku-latest",

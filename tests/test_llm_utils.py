@@ -100,7 +100,7 @@ def test_summarize_content():
     """Test content summarization."""
     mock_llm = MagicMock(spec=BaseChatModel)
     mock_llm.name = "test-model"
-    mock_llm.invoke.return_value = AIMessage(content="Test Summary")
+    mock_llm.invoke.return_value = AIMessage(content=[{"type": "text", "text": "Test Summary"}])
 
     content = "Test content to summarize"
     result = summarize_content(content, mock_llm)

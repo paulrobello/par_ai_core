@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import socket
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
@@ -20,6 +21,20 @@ from par_ai_core.web_tools import (
     normalize_url,
     web_search,
 )
+
+
+@pytest.fixture(autouse=True)
+def mock_browser_prerequisites(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The tests mock browser I/O; don't resolve fixture domains or download a driver."""
+    resolve = socket.getaddrinfo
+
+    def resolve_fixture(host, port, *args, **kwargs):
+        if host in {"example.com", "example1.com", "example2.com", "test.com"}:
+            return resolve("93.184.216.34", port, *args, **kwargs)
+        return resolve(host, port, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve_fixture)
+    monkeypatch.setattr("webdriver_manager.chrome.ChromeDriverManager.install", lambda _manager: "/mock/chromedriver")
 
 
 def test_normalize_url():
