@@ -146,6 +146,7 @@ asyncio_default_fixture_loop_scope = "function"
 path = "src/par_ai_core/__init__.py"
 
 [tool.hatch.build.targets.wheel]
+core-metadata-version = "2.4"
 packages = [
     "src/par_ai_core",
 ]
@@ -155,6 +156,7 @@ include = [
 ]
 
 [tool.hatch.build.targets.sdist]
+core-metadata-version = "2.4"
 include = [
     "src/par_ai_core",
     "LICENSE",

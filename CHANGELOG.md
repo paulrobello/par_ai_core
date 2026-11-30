@@ -9,10 +9,13 @@ Release dates are derived from the corresponding git tag timestamps.
 
 ## [Unreleased]
 
-## [0.5.10] - 2026-11-30
+## [0.5.11] - 2026-11-30
 
 ### Changed
 - The direct OpenAI light default is GPT-6 Luna. Luna chat and tool calls use the Responses API without opting into response storage. Other providers’ defaults are unchanged.
+
+### Fixed
+- Use core metadata 2.4 in release artifacts for compatibility with the configured package publisher. The 0.5.10 build was tagged but not published.
 
 ## [0.5.9] - 2026-07-10
 
