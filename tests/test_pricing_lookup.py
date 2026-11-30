@@ -139,9 +139,15 @@ def test_get_model_metadata(provider_name: str, model_name: str, expected_fields
         - input_cost_per_token
         - output_cost_per_token
     """
-    metadata = get_model_metadata(provider_name, model_name)
-    for field, expected_value in expected_fields.items():
-        assert metadata.get(field) == expected_value
+    # The live catalog can retire model IDs independently of this code.
+    # Verify the adapter forwards the normalized ID and returns the provider data.
+    with patch("par_ai_core.pricing_lookup._import_get_model_info") as import_model_info:
+        lookup = import_model_info.return_value
+        lookup.return_value = expected_fields
+        metadata = get_model_metadata(provider_name, model_name)
+    prefix = "gemini" if provider_name == LlmProvider.GEMINI.value else provider_name.lower()
+    lookup.assert_called_once_with(model=f"{prefix}/{model_name}")
+    assert metadata == expected_fields
 
 
 def test_get_api_call_cost():
