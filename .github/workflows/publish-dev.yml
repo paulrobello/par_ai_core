@@ -25,25 +25,22 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v8.2.0
 
-      - name: Restore cached build artifacts
-        id: cache
-        uses: actions/cache@v5
-        with:
-          path: dist
-          key: dist-${{ runner.os }}-3.12-x64-${{ hashFiles('**/pyproject.toml', 'src/**/*.py') }}-${{ github.sha }}
-          restore-keys: |
-            dist-${{ runner.os }}-3.12-x64-${{ hashFiles('**/pyproject.toml', 'src/**/*.py') }}-
-            dist-${{ runner.os }}-3.12-x64-
-          fail-on-cache-miss: false
-
-      - name: Build package if cache miss
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: make package-all
+      # Release from this checkout, never a restored dist/ that may contain
+      # files from another version even when the cache key is an exact hit.
+      - name: Build release distributions from the checked-out commit
+        env:
+          VERSION: ${{ needs.setup.outputs.version }}
+        run: |
+          uv build --out-dir release-dist
+          test -f "release-dist/par_ai_core-$VERSION-py3-none-any.whl"
+          test -f "release-dist/par_ai_core-$VERSION.tar.gz"
+          test "$(find release-dist -maxdepth 1 -type f | wc -l | tr -d ' ')" = 2
         timeout-minutes: 15
 
       - name: Publish distribution 📦 to TestPyPI
         uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # release/v1 @ 2026-02-18
         with:
+          packages-dir: release-dist/
           repository-url: https://test.pypi.org/legacy/
           skip-existing: true
 
