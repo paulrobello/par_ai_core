@@ -16,6 +16,7 @@ from par_ai_core.search_utils import (
     SearchResult,
     brave_search,
     jina_search,
+    keenable_search,
     reddit_search,
     serper_search,
     tavily_search,
@@ -587,3 +588,37 @@ def test_web_search_reexported_from_web_tools():
     from par_ai_core.web_tools import web_search as ws_from_web_tools
 
     assert ws_from_web_tools is ws_from_search_utils
+
+
+@patch("par_ai_core.search_utils.requests.post")
+def test_keenable_search_keyless(mock_post, monkeypatch):
+    """Keenable uses the public endpoint when no API key is set."""
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    mock_post.return_value.json.return_value = {
+        "results": [{"title": "T", "url": "https://example.com", "snippet": "S"}, {"title": "no url"}]
+    }
+
+    results = keenable_search("test query", days=7, max_results=2)
+
+    assert mock_post.call_args.args[0] == "https://api.keenable.ai/v1/search/public"
+    assert "X-API-Key" not in mock_post.call_args.kwargs["headers"]
+    assert mock_post.call_args.kwargs["json"] == {"query": "test query", "max_results": 2, "published_after": "7d"}
+    assert len(results) == 1
+    assert results[0].title == "T"
+    assert results[0].url == "https://example.com"
+    assert results[0].content == "S"
+
+
+@patch("par_ai_core.search_utils.requests.post")
+def test_keenable_search_with_key_and_validation(mock_post, monkeypatch):
+    """A key switches to the keyed endpoint; negative days is rejected."""
+    monkeypatch.setenv("KEENABLE_API_KEY", "test-key")
+    mock_post.return_value.json.return_value = {"results": []}
+
+    assert keenable_search("test query") == []
+    assert mock_post.call_args.args[0] == "https://api.keenable.ai/v1/search"
+    assert mock_post.call_args.kwargs["headers"]["X-API-Key"] == "test-key"
+    assert "published_after" not in mock_post.call_args.kwargs["json"]
+
+    with pytest.raises(ValueError, match="days parameter must be >= 0"):
+        keenable_search("test query", days=-1)

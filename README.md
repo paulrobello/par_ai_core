@@ -83,7 +83,7 @@ PAR AI Core uses optional extras so you only install the backends you use. Insta
 pip install "par_ai_core[openai]"     # one provider backend
 pip install "par_ai_core[anthropic]"
 pip install "par_ai_core[web]"        # Playwright/Selenium web scraping
-pip install "par_ai_core[search]"     # Tavily, Brave, Serper, Google CSE, Reddit, YouTube
+pip install "par_ai_core[search]"     # Tavily, Brave, Serper, Google CSE, Keenable, Reddit, YouTube
 pip install "par_ai_core[pricing]"    # LiteLLM cost tracking
 pip install "par_ai_core[all]"        # every backend and feature group
 ```
@@ -134,6 +134,7 @@ SERPER_API_KEY=
 TAVILY_API_KEY=
 JINA_API_KEY=
 BRAVE_API_KEY=
+KEENABLE_API_KEY=
 REDDIT_CLIENT_ID=
 REDDIT_CLIENT_SECRET=
 REDDIT_USERNAME=
@@ -201,6 +202,8 @@ If a specify provider is not listed but has an OpenAI compatible endpoint you ca
 * BRAVE_API_KEY is required for Brave search. Get a free key from https://brave.com/search/api/
 * SERPER_API_KEY is required for Serper (Google) search. Get a free key from https://serper.dev
 * GOOGLE_CSE_ID and GOOGLE_CSE_API_KEY are required for Google Custom Search.
+* KEENABLE_API_KEY is optional for Keenable search (`keenable_search`), which also works without a key. Requests are
+  logged with or without a key, see https://docs.keenable.ai/data-privacy
 * REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET are needed for Reddit search. Get a free key
   from https://www.reddit.com/prefs/apps/
 * REDDIT_USERNAME and REDDIT_PASSWORD are optional; provide them to authenticate for
