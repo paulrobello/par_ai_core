@@ -6,7 +6,7 @@ import json
 import os
 from unittest.mock import ANY, MagicMock, patch
 
-import httpx
+import httpx2 as httpx
 import pytest
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models import BaseChatModel, BaseLanguageModel

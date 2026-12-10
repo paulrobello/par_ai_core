@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@v10.4.2
 
       # Release from this checkout, never a restored dist/ that may contain
       # files from another version even when the cache key is an exact hit.
@@ -36,9 +36,10 @@ jobs:
           test -f "release-dist/par_ai_core-$VERSION.tar.gz"
           test "$(find release-dist -maxdepth 1 -type f ! -name .gitignore | wc -l | tr -d ' ')" = 2
         timeout-minutes: 15
+        timeout-minutes: 15
 
       - name: Publish distribution 📦 to TestPyPI
-        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b  # release/v1 @ 2026-02-18
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # release/v1 @ 2026-12-10
         with:
           packages-dir: release-dist/
           repository-url: https://test.pypi.org/legacy/

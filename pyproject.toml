@@ -38,20 +38,20 @@ keywords = [
 dependencies = [
     "requests>=2.34.2",
     "rich>=15.0.0",
-    "orjson>=3.11.9",
-    "langchain-core>=1.4.8",
-    "langchain>=1.3.11",
-    "langgraph>=1.2.6",
-    "langchain-text-splitters>=1.1.2",
-    "pydantic-core>=2.46.4",
-    "pydantic>=2.13.4",
+    "orjson>=3.13.0",
+    "langchain-core>=1.9.4",
+    "langchain>=1.6.0",
+    "langgraph>=1.3.2",
+    "langchain-text-splitters>=1.2.0",
+    "pydantic-core>=2.50.5",
+    "pydantic>=2.14.4",
     "beautifulsoup4>=4.15.0",
     # html2text is the single HTML→Markdown converter for the package
     # (ARC-013): used by both ``utils.md`` and ``web_tools.html_to_markdown``.
     # Replaces the previous markdownify core dep.
     "html2text>=2025.4.15",
-    "python-dotenv>=1.2.2",
-    "tiktoken>=0.13.0",
+    "python-dotenv>=1.2.4",
+    "tiktoken>=0.14.0",
     "nest-asyncio>=1.6.0",
 ]
 
@@ -61,32 +61,32 @@ dependencies = [
 # or litellm. Provider/web/search backends are imported lazily and emit an
 # actionable ImportError pointing at the relevant extra when absent.
 [project.optional-dependencies]
-openai = ["langchain-openai>=1.3.3", "openai>=2.43.0"]
-anthropic = ["langchain-anthropic>=1.4.7"]
-google = ["langchain-google-genai>=4.2.5", "langchain-google-community>=5.0.0", "google-api-python-client>=2.100.0"]
-bedrock = ["langchain-aws>=1.6.0", "boto3>=1.43.35", "botocore>=1.43.35"]
-azure = ["langchain-openai>=1.3.3", "openai>=2.43.0"]
-groq = ["langchain-groq>=1.1.3"]
-xai = ["langchain-xai>=1.2.2"]
-mistral = ["langchain-mistralai>=1.1.5"]
-deepseek = ["langchain-deepseek>=1.1.0"]
-openrouter = ["langchain-openai>=1.3.3", "openai>=2.43.0"]
-litellm = ["langchain-litellm>=0.7.0"]
-github = ["langchain-openai>=1.3.3", "openai>=2.43.0"]
-ollama = ["langchain-ollama>=1.1.0"]
+openai = ["langchain-openai>=1.8.8", "openai>=3.66.0"]
+anthropic = ["langchain-anthropic>=1.9.0"]
+google = ["langchain-google-genai>=4.6.0", "langchain-google-community>=5.1.1", "google-api-python-client>=2.204.1"]
+bedrock = ["langchain-aws>=1.10.2", "boto3>=1.44.23", "botocore>=1.44.23"]
+azure = ["langchain-openai>=1.8.8", "openai>=3.66.0"]
+groq = ["langchain-groq>=1.2.1"]
+xai = ["langchain-xai>=1.4.1"]
+mistral = ["langchain-mistralai>=1.2.0"]
+deepseek = ["langchain-deepseek>=1.2.1"]
+openrouter = ["langchain-openai>=1.8.8", "openai>=3.66.0"]
+litellm = ["langchain-litellm>=0.12.0"]
+github = ["langchain-openai>=1.8.8", "openai>=3.66.0"]
+ollama = ["langchain-ollama>=1.2.0"]
 web = [
-    "playwright>=1.60.0",
-    "selenium>=4.45.0",
+    "playwright>=1.66.0",
+    "selenium>=4.55.0",
     "webdriver-manager>=4.1.2",
 ]
 search = [
-    "tavily-python>=0.7.26",
-    "praw>=8.0.1",
-    "google-api-python-client>=2.100.0",
-    "youtube-transcript-api>=1.2.4",
+    "tavily-python>=0.8.5",
+    "praw>=8.0.3",
+    "google-api-python-client>=2.204.1",
+    "youtube-transcript-api>=1.2.6",
     "langchain-community>=0.4.2",
 ]
-pricing = ["litellm>=1.89.3"]
+pricing = ["litellm>=1.113.1"]
 all = ["par_ai_core[openai,anthropic,google,bedrock,azure,groq,xai,mistral,deepseek,openrouter,litellm,github,ollama,web,search,pricing]"]
 
 [project.license]
@@ -116,20 +116,20 @@ dev = [
     # backend so the full test suite (provider-matrix, web_tools, search,
     # pricing) resolves. Consumers install only the extras they need.
     "par_ai_core[all]",
-    "pyright>=1.1.410",
-    "pre-commit>=4.6.0",
-    "ruff>=0.15.18",
+    "pyright>=1.1.414",
+    "pre-commit>=4.7.0",
+    "ruff>=0.17.7",
     "types-orjson>=3.6.2",
-    "pyinstrument>=5.1.2",
-    "pytest>=9.1.1",
+    "pyinstrument>=5.1.4",
+    "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
-    "pytest-asyncio>=1.4.0",
-    "pytest-mock>=3.15.1",
+    "pytest-asyncio>=1.5.0",
+    "pytest-mock>=3.17.0",
     "pytest-xdist>=3.8.0",
     "pytest-timeout>=2.4.0",
     "pdoc3>=0.11.6",
-    "hatchling>=1.30.1",
-    "wheel>=0.47.0",
+    "hatchling>=1.33.0",
+    "wheel>=0.48.0",
 ]
 
 [tool.pytest.ini_options]

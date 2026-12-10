@@ -118,11 +118,11 @@ def test_get_model_mode(provider_name: str, model_name: str, expected_mode: str)
         ),
         (
             LlmProvider.GEMINI.value,
-            "gemini-2.0-flash-lite",
+            "gemini-2.5-flash-lite",
             {
                 "mode": "chat",
-                "input_cost_per_token": 0.000000075,
-                "output_cost_per_token": 0.0000003,
+                "input_cost_per_token": 0.0000001,
+                "output_cost_per_token": 0.0000004,
             },
         ),
     ],
