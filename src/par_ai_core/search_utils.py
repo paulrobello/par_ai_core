@@ -1,7 +1,7 @@
 """Utilities for performing web searches across various platforms.
 
 This module provides a set of functions to search different web platforms including
-Tavily, Jina, Brave Search, Google Serper, Reddit, and YouTube. Each search function
+Tavily, Jina, Brave Search, Google Serper, Keenable, Reddit, and YouTube. Each search function
 returns results in a standardized format, making it easy to integrate and compare
 results from multiple sources.
 
@@ -32,6 +32,9 @@ Typical usage examples:
 
 5. Perform a Google search using Serper:
     results = serper_search("climate change", days=7, max_results=5)
+
+6. Search with Keenable (works without an API key; set KEENABLE_API_KEY to use the keyed endpoint):
+    results = keenable_search("climate change", days=7, max_results=5)
 
 Each search function returns a list of :class:`SearchResult` objects, where each result
 has standardized fields: ``title``, ``url``, ``content``, and ``raw_content``.
@@ -371,6 +374,61 @@ def serper_search(
             raw_content=r.get("raw_content") or "",
         )
         for r in results_list
+    ]
+
+
+def keenable_search(
+    query: str,
+    *,
+    days: int = 0,
+    max_results: int = 3,
+    timeout: float = 20.0,
+) -> list[SearchResult]:
+    """Search the web using Keenable.
+
+    Opt-in: nothing else in this module calls it. Without ``KEENABLE_API_KEY`` the keyless
+    ``/v1/search/public`` endpoint is used; with it, ``/v1/search`` is called with the key in
+    ``X-API-Key``. Requests are logged on Keenable's default data policy with or without a key
+    (https://docs.keenable.ai/data-privacy). API reference: https://docs.keenable.ai/api-reference/search
+
+    Args:
+        query (str): The search query to execute.
+        days (int, optional): Only return pages published in the last N days. Must be >= 0.
+            Defaults to 0 meaning all time.
+        max_results (int, optional): Maximum number of results to return (1-50). Defaults to 3.
+        timeout (float, optional): HTTP timeout in seconds. Defaults to 20.
+
+    Returns:
+        list[SearchResult]: List of search results; ``content`` holds Keenable's snippet,
+        falling back to the result's ``description`` when no snippet is available.
+
+    Raises:
+        ValueError: If days is negative or max_results is outside 1-50.
+        requests.HTTPError: If the Keenable API returns an error status.
+    """
+    if days < 0:
+        raise ValueError("days parameter must be >= 0")
+    if not 1 <= max_results <= 50:
+        raise ValueError("max_results parameter must be between 1 and 50")
+    api_key = os.environ.get("KEENABLE_API_KEY")
+    body: dict[str, Any] = {"query": query, "max_results": max_results}
+    if days > 0:
+        body["published_after"] = f"{days}d"
+    headers = {"Content-Type": "application/json", "X-Keenable-Title": "par_ai_core"}
+    if api_key:
+        headers["X-API-Key"] = api_key
+    url = "https://api.keenable.ai/v1/search" if api_key else "https://api.keenable.ai/v1/search/public"
+    response = requests.post(url, json=body, headers=headers, timeout=timeout)
+    response.raise_for_status()
+    payload = response.json() or {}
+    return [
+        SearchResult(
+            title=r.get("title") or r["url"],
+            url=r["url"],
+            content=r.get("snippet") or r.get("description") or "",
+        )
+        for r in payload.get("results") or []
+        if r.get("url")
     ]
 
 

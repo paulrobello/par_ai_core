@@ -16,7 +16,7 @@ graph TD
     Callbacks["provider_cb_info.py<br/>(callback handler, cost)"]
     Pricing["pricing_lookup.py<br/>(LiteLLM pricing)"]
     WebTools["web_tools.py<br/>(Playwright, Selenium, fetch)"]
-    Search["search_utils.py<br/>(Tavily, Jina, Brave, Serper, Reddit, YouTube)"]
+    Search["search_utils.py<br/>(Tavily, Jina, Brave, Serper, Keenable, Reddit, YouTube)"]
     Output["output_utils.py<br/>(JSON, CSV, Markdown, tables)"]
     GeneralUtils["utils.py<br/>(hashing, shell, file context)"]
     ImageUtils["llm_image_utils.py<br/>(vision model encoding)"]
@@ -69,7 +69,7 @@ graph TD
 | Module | Description |
 |--------|-------------|
 | `web_tools.py` | Web page fetching via Playwright or Selenium, HTML-to-Markdown conversion, parallel URL fetching with proxy and auth support |
-| `search_utils.py` | Multi-engine search integration: Tavily, Jina, Brave, Google Serper, Reddit, and YouTube (with transcript fetching and summarization) |
+| `search_utils.py` | Multi-engine search integration: Tavily, Jina, Brave, Google Serper, Keenable, Reddit, and YouTube (with transcript fetching and summarization) |
 
 ### Output & Utilities
 
