@@ -595,7 +595,11 @@ def test_keenable_search_keyless(mock_post, monkeypatch):
     """Keenable uses the public endpoint when no API key is set."""
     monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
     mock_post.return_value.json.return_value = {
-        "results": [{"title": "T", "url": "https://example.com", "snippet": "S"}, {"title": "no url"}]
+        "results": [
+            {"title": "T", "url": "https://example.com", "snippet": "S"},
+            {"title": "D", "url": "https://example.org", "description": "D-desc"},
+            {"title": "no url"},
+        ]
     }
 
     results = keenable_search("test query", days=7, max_results=2)
@@ -603,15 +607,18 @@ def test_keenable_search_keyless(mock_post, monkeypatch):
     assert mock_post.call_args.args[0] == "https://api.keenable.ai/v1/search/public"
     assert "X-API-Key" not in mock_post.call_args.kwargs["headers"]
     assert mock_post.call_args.kwargs["json"] == {"query": "test query", "max_results": 2, "published_after": "7d"}
-    assert len(results) == 1
+    assert len(results) == 2
     assert results[0].title == "T"
     assert results[0].url == "https://example.com"
     assert results[0].content == "S"
+    assert results[1].title == "D"
+    assert results[1].url == "https://example.org"
+    assert results[1].content == "D-desc"
 
 
 @patch("par_ai_core.search_utils.requests.post")
 def test_keenable_search_with_key_and_validation(mock_post, monkeypatch):
-    """A key switches to the keyed endpoint; negative days is rejected."""
+    """A key switches to the keyed endpoint; days and max_results are validated."""
     monkeypatch.setenv("KEENABLE_API_KEY", "test-key")
     mock_post.return_value.json.return_value = {"results": []}
 
@@ -622,3 +629,19 @@ def test_keenable_search_with_key_and_validation(mock_post, monkeypatch):
 
     with pytest.raises(ValueError, match="days parameter must be >= 0"):
         keenable_search("test query", days=-1)
+    with pytest.raises(ValueError, match="max_results parameter must be between 1 and 50"):
+        keenable_search("test query", max_results=0)
+    with pytest.raises(ValueError, match="max_results parameter must be between 1 and 50"):
+        keenable_search("test query", max_results=51)
+
+
+@patch("par_ai_core.search_utils.requests.post")
+def test_keenable_search_null_payload(mock_post, monkeypatch):
+    """A null results list or null payload yields no results instead of raising."""
+    monkeypatch.delenv("KEENABLE_API_KEY", raising=False)
+    mock_post.return_value.raise_for_status.return_value = None
+
+    mock_post.return_value.json.return_value = {"results": None}
+    assert keenable_search("test query") == []
+    mock_post.return_value.json.return_value = None
+    assert keenable_search("test query") == []

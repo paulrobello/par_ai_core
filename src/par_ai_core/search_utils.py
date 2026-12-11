@@ -399,16 +399,19 @@ def keenable_search(
         timeout (float, optional): HTTP timeout in seconds. Defaults to 20.
 
     Returns:
-        list[SearchResult]: List of search results; ``content`` holds Keenable's snippet.
+        list[SearchResult]: List of search results; ``content`` holds Keenable's snippet,
+        falling back to the result's ``description`` when no snippet is available.
 
     Raises:
-        ValueError: If days is negative.
+        ValueError: If days is negative or max_results is outside 1-50.
         requests.HTTPError: If the Keenable API returns an error status.
     """
     if days < 0:
         raise ValueError("days parameter must be >= 0")
+    if not 1 <= max_results <= 50:
+        raise ValueError("max_results parameter must be between 1 and 50")
     api_key = os.environ.get("KEENABLE_API_KEY")
-    body: dict[str, Any] = {"query": query, "max_results": max(1, min(max_results, 50))}
+    body: dict[str, Any] = {"query": query, "max_results": max_results}
     if days > 0:
         body["published_after"] = f"{days}d"
     headers = {"Content-Type": "application/json", "X-Keenable-Title": "par_ai_core"}
@@ -417,9 +420,14 @@ def keenable_search(
     url = "https://api.keenable.ai/v1/search" if api_key else "https://api.keenable.ai/v1/search/public"
     response = requests.post(url, json=body, headers=headers, timeout=timeout)
     response.raise_for_status()
+    payload = response.json() or {}
     return [
-        SearchResult(title=r.get("title") or r["url"], url=r["url"], content=r.get("snippet") or "")
-        for r in response.json().get("results", [])
+        SearchResult(
+            title=r.get("title") or r["url"],
+            url=r["url"],
+            content=r.get("snippet") or r.get("description") or "",
+        )
+        for r in payload.get("results") or []
         if r.get("url")
     ]
 
