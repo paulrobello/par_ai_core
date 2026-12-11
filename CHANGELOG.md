@@ -9,6 +9,8 @@ Release dates are derived from the corresponding git tag timestamps.
 
 ## [Unreleased]
 
+## [0.5.12] - 2026-12-10
+
 ### Added
 - Opt-in `keenable_search()` backend in `search_utils.py`: searches Keenable's keyless public endpoint by default, or the keyed `/v1/search` endpoint when `KEENABLE_API_KEY` is set. Requests are logged on Keenable's default data policy either way (https://docs.keenable.ai/data-privacy).
 
