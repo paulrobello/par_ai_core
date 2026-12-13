@@ -9,6 +9,9 @@ Release dates are derived from the corresponding git tag timestamps.
 
 ## [Unreleased]
 
+### Fixed
+- Restore YouTube caption fetching and transcript-enriched search with the current transcript API.
+
 ## [0.5.12] - 2026-12-10
 
 ### Added

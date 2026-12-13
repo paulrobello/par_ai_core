@@ -582,8 +582,8 @@ def youtube_get_transcript(video_id: str, languages: list[str] | None = None) ->
         from youtube_transcript_api import YouTubeTranscriptApi
     except ImportError as e:  # pragma: no cover - exercised only without the extra
         raise ImportError("YouTube transcript fetch requires: pip install 'par_ai_core[search]'") from e
-    transcript_list = YouTubeTranscriptApi.get_transcript(video_id, languages=languages or ["en"])  # type: ignore[reportAttributeAccessIssue]
-    transcript_text = " ".join([item["text"] for item in transcript_list])
+    transcript = YouTubeTranscriptApi().fetch(video_id, languages=languages or ["en"])
+    transcript_text = " ".join(snippet.text for snippet in transcript)
     return transcript_text.replace("\n", " ")
 
 

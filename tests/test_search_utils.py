@@ -11,6 +11,7 @@ import pytest
 import requests
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
+from youtube_transcript_api import FetchedTranscript, FetchedTranscriptSnippet
 
 from par_ai_core.search_utils import (
     SearchResult,
@@ -178,16 +179,24 @@ def test_serper_search(mock_serper):
         serper_search("test query", days=-1)
 
 
-@patch("youtube_transcript_api.YouTubeTranscriptApi")
-def test_youtube_get_transcript(mock_transcript_api):
-    """Test fetching YouTube video transcripts."""
-    # Mock transcript data
-    mock_transcript = [{"text": "Hello"}, {"text": "World"}, {"text": "Test\nNewline"}]
-    mock_transcript_api.get_transcript.return_value = mock_transcript
+def _fetched_transcript(*texts: str) -> FetchedTranscript:
+    return FetchedTranscript(
+        snippets=[FetchedTranscriptSnippet(text=text, start=float(i), duration=1.0) for i, text in enumerate(texts)],
+        video_id="test_id",
+        language="English",
+        language_code="en",
+        is_generated=False,
+    )
 
-    result = youtube_get_transcript("test_video_id", languages=["en"])
-    assert result == "Hello World Test Newline"
-    mock_transcript_api.get_transcript.assert_called_once_with("test_video_id", languages=["en"])
+
+@pytest.mark.parametrize(("languages", "expected_languages"), [(None, ["en"]), (["fr", "en"], ["fr", "en"])])
+@patch("youtube_transcript_api.YouTubeTranscriptApi", autospec=True)
+def test_youtube_get_transcript(mock_transcript_api, languages, expected_languages):
+    """Fetch captions via the current instance API and preserve plain-text output."""
+    mock_transcript_api.return_value.fetch.return_value = _fetched_transcript("Hello", "World", "Test\nNewline")
+
+    assert youtube_get_transcript("test_id", languages=languages) == "Hello World Test Newline"
+    mock_transcript_api.return_value.fetch.assert_called_once_with("test_id", languages=expected_languages)
 
 
 @patch("googleapiclient.discovery.build")
@@ -294,7 +303,8 @@ def test_jina_search_error(mock_get):
 
 
 @patch("googleapiclient.discovery.build")
-def test_youtube_search_with_transcript_and_summary(mock_build):
+@patch("youtube_transcript_api.YouTubeTranscriptApi", autospec=True)
+def test_youtube_search_with_transcript_and_summary(mock_transcript_api, mock_build):
     """Test YouTube search with transcript and summary functionality."""
     mock_youtube = MagicMock()
     mock_build.return_value = mock_youtube
@@ -315,24 +325,25 @@ def test_youtube_search_with_transcript_and_summary(mock_build):
     }
     mock_youtube.search().list().execute.return_value = mock_response
 
-    # Mock transcript
-    with patch("par_ai_core.search_utils.youtube_get_transcript", return_value="Test transcript"):
-        # Mock LLM for summary
-        mock_llm = MagicMock(spec=BaseChatModel)
-        mock_llm.name = "test_llm"
-        mock_llm.invoke.return_value = AIMessage(content="Summary of transcript")
+    mock_transcript_api.return_value.fetch.return_value = _fetched_transcript("Test\ntranscript")
 
-        results = youtube_search(
-            "test query",
-            max_results=1,
-            fetch_transcript=True,
-            summarize_llm=mock_llm,
-        )
+    # Mock LLM for summary
+    mock_llm = MagicMock(spec=BaseChatModel)
+    mock_llm.name = "test_llm"
+    mock_llm.invoke.return_value = AIMessage(content="Summary of transcript")
 
-        assert len(results) == 1
-        assert results[0]["title"] == "Test Title"
-        assert "Summary of transcript" in results[0]["content"]
-        assert results[0]["raw_content"] == "Test transcript"
+    results = youtube_search(
+        "test query",
+        max_results=1,
+        fetch_transcript=True,
+        summarize_llm=mock_llm,
+    )
+
+    assert len(results) == 1
+    assert results[0]["title"] == "Test Title"
+    assert "Summary of transcript" in results[0]["content"]
+    assert results[0]["raw_content"] == "Test transcript"
+    mock_transcript_api.return_value.fetch.assert_called_once_with("test_id", languages=["en"])
 
 
 @patch("googleapiclient.discovery.build")
@@ -398,10 +409,10 @@ def test_youtube_search_with_comments(mock_build):
         assert "Comment 2" in results[0]["content"]
 
 
-@patch("youtube_transcript_api.YouTubeTranscriptApi")
+@patch("youtube_transcript_api.YouTubeTranscriptApi", autospec=True)
 def test_youtube_get_transcript_error(mock_transcript_api):
     """Test YouTube transcript fetching error handling."""
-    mock_transcript_api.get_transcript.side_effect = Exception("Transcript error")
+    mock_transcript_api.return_value.fetch.side_effect = Exception("Transcript error")
 
     with pytest.raises(Exception, match="Transcript error"):
         youtube_get_transcript("test_video_id")
