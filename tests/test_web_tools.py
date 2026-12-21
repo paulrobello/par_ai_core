@@ -35,6 +35,9 @@ def mock_browser_prerequisites(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(socket, "getaddrinfo", resolve_fixture)
     monkeypatch.setattr("webdriver_manager.chrome.ChromeDriverManager.install", lambda _manager: "/mock/chromedriver")
+    # Chrome is mocked below, so constructing a real service (which binds a port)
+    # is unnecessary and fails in sandboxed test environments.
+    monkeypatch.setattr("selenium.webdriver.chrome.service.Service", MagicMock())
 
 
 def test_normalize_url():

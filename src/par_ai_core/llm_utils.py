@@ -186,6 +186,13 @@ def _get_model_context_size(model_name: str) -> int:
 
     # Fallback to hardcoded values for common models
     context_sizes = {
+        "gpt-6.1-terra": 922000,
+        "gpt-6-luna": 922000,
+        "gpt-5.4-mini": 272000,
+        "claude-sonnet-5-5": 1000000,
+        "claude-haiku-5-5": 1000000,
+        "gemini-3.8-flash": 1048576,
+        "gemini-3.5-flash-lite": 1048576,
         "gpt-4": 8192,
         "gpt-4-turbo": 128000,
         "gpt-4o": 128000,

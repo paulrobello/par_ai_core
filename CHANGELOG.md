@@ -9,6 +9,17 @@ Release dates are derived from the corresponding git tag timestamps.
 
 ## [Unreleased]
 
+## [0.5.14] - 2026-12-21
+
+### Changed
+- Refresh retired and retiring provider defaults: GPT-6.1 Terra for OpenAI standard/vision and GPT-6 Luna for light requests, plus current Anthropic, Gemini, Bedrock, Groq, Mistral, XAI, DeepSeek, OpenRouter, Azure and LiteLLM models.
+- Keep explicit model IDs configurable; GitHub Models is retired and no longer suggested as an available provider.
+- Update package dependencies and lockfile to current compatible stable versions.
+
+### Fixed
+- Send Terra chat, tool calls and structured extraction through Responses with storage disabled; omit incompatible sampling fields.
+- Omit unsupported sampling parameters on Claude 5.5 and correct Groq pricing namespace resolution.
+
 ## [0.5.13] - 2026-12-13
 
 ### Fixed

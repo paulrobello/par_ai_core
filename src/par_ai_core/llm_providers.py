@@ -114,57 +114,59 @@ provider_base_urls: dict[LlmProvider, str | None] = {
     LlmProvider.AZURE: None,
 }
 
+OPENAI_TERRA_MODEL = "gpt-6.1-terra"
+OPENAI_LUNA_MODEL = "gpt-6-luna"
+
+# GitHub Models retired July 30, 2026. Keep the enum for configuration compatibility.
 provider_default_models: dict[LlmProvider, str] = {
     LlmProvider.OLLAMA: "",
     LlmProvider.LLAMACPP: "default",
-    LlmProvider.OPENAI: "gpt-5.1",
-    LlmProvider.GROQ: "llama-3.3-70b-versatile",
-    LlmProvider.XAI: "grok-4-0709",
-    LlmProvider.ANTHROPIC: "claude-sonnet-4-20250514",
-    LlmProvider.GEMINI: "gemini-1.5-pro-002",
-    LlmProvider.BEDROCK: "anthropic.claude-sonnet-4-20250514-v1:0",
-    LlmProvider.GITHUB: "gpt-4o",
-    LlmProvider.MISTRAL: "mistral-large-2411",
-    LlmProvider.OPENROUTER: "deepseek/deepseek-chat",
-    LlmProvider.DEEPSEEK: "deepseek-chat",
-    LlmProvider.LITELLM: "gpt-5.1",
-    LlmProvider.AZURE: "gpt-4o",
+    LlmProvider.OPENAI: OPENAI_TERRA_MODEL,
+    LlmProvider.GROQ: "openai/gpt-oss-120b",
+    LlmProvider.XAI: "grok-4.3",
+    LlmProvider.ANTHROPIC: "claude-sonnet-5-5",
+    LlmProvider.GEMINI: "gemini-3.8-flash",
+    LlmProvider.BEDROCK: "us.anthropic.claude-sonnet-5-5",
+    LlmProvider.GITHUB: "",
+    LlmProvider.MISTRAL: "mistral-large-4-0",
+    LlmProvider.OPENROUTER: "deepseek/deepseek-v4.1-flash-1214",
+    LlmProvider.DEEPSEEK: "deepseek-flash",
+    LlmProvider.LITELLM: "gpt-5.4-mini",
+    LlmProvider.AZURE: "gpt-5.4-mini",
 }
-
-OPENAI_LUNA_MODEL = "gpt-6-luna"
 
 provider_light_models: dict[LlmProvider, str] = {
     LlmProvider.OLLAMA: "",
     LlmProvider.LLAMACPP: "default",
     LlmProvider.OPENAI: OPENAI_LUNA_MODEL,
-    LlmProvider.GROQ: "llama-3.3-70b-versatile",
-    LlmProvider.XAI: "grok-3-mini",
-    LlmProvider.ANTHROPIC: "claude-3-5-haiku-latest",
-    LlmProvider.GEMINI: "gemini-2.0-flash-exp",
-    LlmProvider.BEDROCK: "anthropic.claude-3-5-haiku-20241022-v1:0",
-    LlmProvider.GITHUB: "gpt-4o-mini",
-    LlmProvider.MISTRAL: "mistral-small-2409",
-    LlmProvider.OPENROUTER: "google/gemini-2.0-flash-exp:free",
-    LlmProvider.DEEPSEEK: "deepseek-chat",
-    LlmProvider.LITELLM: "gpt-4o-mini",
-    LlmProvider.AZURE: "gpt-4o-mini",
+    LlmProvider.GROQ: "openai/gpt-oss-20b",
+    LlmProvider.XAI: "grok-4.3",
+    LlmProvider.ANTHROPIC: "claude-haiku-5-5",
+    LlmProvider.GEMINI: "gemini-3.5-flash-lite",
+    LlmProvider.BEDROCK: "us.anthropic.claude-haiku-5-5",
+    LlmProvider.GITHUB: "",
+    LlmProvider.MISTRAL: "mistral-small-2603",
+    LlmProvider.OPENROUTER: "google/gemma-4-26b-a4b-it:free",
+    LlmProvider.DEEPSEEK: "deepseek-flash",
+    LlmProvider.LITELLM: "gpt-5.4-mini",
+    LlmProvider.AZURE: "gpt-5.4-mini",
 }
 
 provider_vision_models: dict[LlmProvider, str] = {
     LlmProvider.OLLAMA: "",
     LlmProvider.LLAMACPP: "default",
-    LlmProvider.OPENAI: "gpt-5.1",
-    LlmProvider.GROQ: "meta-llama/llama-4-scout-17b-16e-instruct",
-    LlmProvider.XAI: "grok-4-0709",
-    LlmProvider.ANTHROPIC: "claude-sonnet-4-20250514",
-    LlmProvider.GEMINI: "gemini-1.5-pro-002",
-    LlmProvider.BEDROCK: "anthropic.claude-3-5-sonnet-20241022-v2:0",
-    LlmProvider.GITHUB: "gpt-4o",
-    LlmProvider.MISTRAL: "pixtral-large-2411",
-    LlmProvider.OPENROUTER: "google/gemini-2.0-flash-exp:free",
-    LlmProvider.DEEPSEEK: "deepseek-chat",
-    LlmProvider.LITELLM: "gpt-4o",
-    LlmProvider.AZURE: "gpt-4o",
+    LlmProvider.OPENAI: OPENAI_TERRA_MODEL,
+    LlmProvider.GROQ: "qwen/qwen3.8-27b",
+    LlmProvider.XAI: "grok-4.3",
+    LlmProvider.ANTHROPIC: "claude-sonnet-5-5",
+    LlmProvider.GEMINI: "gemini-3.8-flash",
+    LlmProvider.BEDROCK: "us.anthropic.claude-sonnet-5-5",
+    LlmProvider.GITHUB: "",
+    LlmProvider.MISTRAL: "mistral-large-4-0",
+    LlmProvider.OPENROUTER: "google/gemma-4-26b-a4b-it:free",
+    LlmProvider.DEEPSEEK: "deepseek-flash",
+    LlmProvider.LITELLM: "gpt-5.4-mini",
+    LlmProvider.AZURE: "gpt-5.4-mini",
 }
 
 provider_default_embed_models: dict[LlmProvider, str] = {
@@ -174,9 +176,9 @@ provider_default_embed_models: dict[LlmProvider, str] = {
     LlmProvider.GROQ: "",
     LlmProvider.XAI: "",
     LlmProvider.ANTHROPIC: "",
-    LlmProvider.GEMINI: "text-embedding-005",
+    LlmProvider.GEMINI: "gemini-embedding-2",
     LlmProvider.BEDROCK: "amazon.titan-embed-text-v2:0",
-    LlmProvider.GITHUB: "text-embedding-3-large",
+    LlmProvider.GITHUB: "",
     LlmProvider.MISTRAL: "mistral-embed",
     LlmProvider.OPENROUTER: "",
     LlmProvider.DEEPSEEK: "",
@@ -429,7 +431,9 @@ def get_providers_with_api_keys(exclude_local: bool = False) -> list[LlmProvider
     return [
         p
         for p in LlmProvider
-        if is_provider_api_key_set(p) and (not exclude_local or p not in [LlmProvider.OLLAMA, LlmProvider.LLAMACPP])
+        if p != LlmProvider.GITHUB
+        and is_provider_api_key_set(p)
+        and (not exclude_local or p not in [LlmProvider.OLLAMA, LlmProvider.LLAMACPP])
     ]
 
 

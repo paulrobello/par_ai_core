@@ -36,6 +36,7 @@ from pydantic import SecretStr
 from par_ai_core.llm_providers import (
     OLLAMA_HOST,
     OPENAI_LUNA_MODEL,
+    OPENAI_TERRA_MODEL,
     LlmProvider,
     is_provider_api_key_set,
     provider_base_urls,
@@ -365,6 +366,10 @@ class LlmConfig:
         if self.provider not in [LlmProvider.OPENAI, LlmProvider.GITHUB, LlmProvider.LLAMACPP, LlmProvider.AZURE]:
             raise ValueError(f"LLM provider is '{self.provider.value}' but OPENAI requested.")
         if self.provider == LlmProvider.GITHUB:
+            if not self.base_url or self.base_url == provider_base_urls[LlmProvider.GITHUB]:
+                raise ValueError(
+                    "GitHub Models retired on July 30, 2026; select another provider or an explicit compatible endpoint."
+                )
             api_key = SecretStr(os.environ.get(provider_env_key_names[LlmProvider.GITHUB], ""))
         elif self.provider == LlmProvider.AZURE:
             api_key = SecretStr(
@@ -426,6 +431,10 @@ class LlmConfig:
 
         else:
             if self.mode == LlmMode.BASE:
+                if self.provider == LlmProvider.OPENAI and self.model_name.lower() in _OPENAI_RESPONSES_MODELS:
+                    raise ValueError(
+                        f"{self.model_name} requires Chat mode; the legacy completions endpoint is unsupported."
+                    )
                 from langchain_openai import OpenAI
 
                 return OpenAI(
@@ -444,8 +453,8 @@ class LlmConfig:
             if self.mode == LlmMode.CHAT:
                 from langchain_openai import ChatOpenAI
 
-                if self.provider == LlmProvider.OPENAI and self.model_name.lower() == OPENAI_LUNA_MODEL:
-                    # Luna needs Responses for tools when reasoning is enabled.
+                if self.provider == LlmProvider.OPENAI and self.model_name.lower() in _OPENAI_RESPONSES_MODELS:
+                    # These recent OpenAI models use Responses for tool calling.
                     # Keep the legacy LangChain message shape for CLI consumers.
                     return ChatOpenAI(
                         api_key=api_key,
@@ -631,6 +640,9 @@ class LlmConfig:
         if self.mode == LlmMode.CHAT:
             from langchain_deepseek import ChatDeepSeek
 
+            extra_body = self.extra_body
+            if self.model_name == "deepseek-flash":
+                extra_body = {"thinking": {"type": "disabled"}} | (extra_body or {})
             return ChatDeepSeek(
                 model=self.model_name,
                 temperature=self.temperature,
@@ -638,7 +650,7 @@ class LlmConfig:
                 streaming=self.streaming,
                 max_tokens=self.max_output_tokens,
                 disable_streaming=not self.streaming,
-                extra_body=self.extra_body,
+                extra_body=extra_body,
             )
 
         raise ValueError(f"Invalid LLM mode '{self.mode.value}'")
@@ -668,6 +680,27 @@ class LlmConfig:
                 # now ``max_output_tokens`` (previously conflated with ``num_ctx``).
                 if not self.max_output_tokens:
                     self.max_output_tokens = self.reasoning_budget * 2
+            if self.model_name in {"claude-sonnet-5-5", "claude-haiku-5-5"}:
+                if self.reasoning_budget:
+                    warnings.warn(
+                        "Claude 5.5 uses adaptive thinking, not a fixed reasoning_budget; max_output_tokens limits the total.",
+                        DeprecationWarning,
+                        stacklevel=2,
+                    )
+                thinking_type = (
+                    "adaptive"
+                    if self.reasoning_budget
+                    else ("between_tools" if self.model_name == "claude-sonnet-5-5" else "disabled")
+                )
+                return ChatAnthropic(
+                    model=self.model_name,  # type: ignore[reportCallIssue]
+                    streaming=self.streaming,
+                    timeout=self.timeout,
+                    max_tokens_to_sample=self.max_output_tokens or 2048,
+                    disable_streaming=not self.streaming,
+                    thinking={"type": thinking_type},
+                    effort="medium" if self.reasoning_budget else "low",
+                )
             return ChatAnthropic(  # type: ignore[reportCallIssue]
                 model=self.model_name,  # type: ignore[reportCallIssue]
                 temperature=self.temperature if not self.reasoning_budget else 1,
@@ -767,6 +800,7 @@ class LlmConfig:
             endpoint_url=self.base_url,
         )
 
+        claude_55 = self.model_name.endswith(("anthropic.claude-sonnet-5-5", "anthropic.claude-haiku-5-5"))
         if self.mode == LlmMode.BASE:
             from langchain_aws import BedrockLLM
 
@@ -774,7 +808,7 @@ class LlmConfig:
                 client=bedrock_client,
                 model=self.model_name,
                 endpoint_url=self.base_url,
-                temperature=self.temperature,
+                temperature=None if claude_55 else self.temperature,
                 max_tokens=self.max_output_tokens,
                 streaming=self.streaming,
             )
@@ -785,9 +819,9 @@ class LlmConfig:
                 client=bedrock_client,
                 model=self.model_name,
                 endpoint_url=self.base_url,  # type: ignore[reportCallIssue]
-                temperature=self.temperature,
+                temperature=None if claude_55 else self.temperature,
                 max_tokens=self.max_output_tokens or None,
-                top_p=self.top_p,
+                top_p=None if claude_55 else self.top_p,
                 disable_streaming=not self.streaming,
             )
         if self.mode == LlmMode.EMBEDDINGS:
@@ -911,7 +945,7 @@ class LlmConfig:
         cfg = self.clone()
         if _is_reasoning_model(cfg.model_name):
             cfg.temperature = 1
-            if not (cfg.provider == LlmProvider.OPENAI and cfg.model_name.lower() == OPENAI_LUNA_MODEL):
+            if not (cfg.provider == LlmProvider.OPENAI and cfg.model_name.lower() in _OPENAI_RESPONSES_MODELS):
                 cfg.streaming = False
         else:
             cfg.reasoning_effort = None
@@ -1018,13 +1052,14 @@ _ENV_NUMERIC_FIELDS: tuple[tuple[str, str, type], ...] = (
 # (no dot) and ``o4-mini``, which the old check wrongly excluded (QA-009).
 # Luna is also a reasoning model; its dedicated Responses builder omits
 # incompatible sampling settings and supports streaming.
+_OPENAI_RESPONSES_MODELS = frozenset({OPENAI_LUNA_MODEL, OPENAI_TERRA_MODEL, "gpt-6.2-sol"})
 _REASONING_MODEL_PREFIXES: tuple[str, ...] = ("o1", "o3", "o4", "gpt-5")
 
 
 def _is_reasoning_model(model_name: str) -> bool:
     """Return True if ``model_name`` is an OpenAI reasoning-family model."""
     name = model_name.lower()
-    return name == OPENAI_LUNA_MODEL or any(name.startswith(prefix) for prefix in _REASONING_MODEL_PREFIXES)
+    return name in _OPENAI_RESPONSES_MODELS or any(name.startswith(prefix) for prefix in _REASONING_MODEL_PREFIXES)
 
 
 class LlmRunManager:

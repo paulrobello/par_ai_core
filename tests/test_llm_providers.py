@@ -11,7 +11,12 @@ from par_ai_core.llm_providers import (
     get_provider_select_options,
     get_providers_with_api_keys,
     is_provider_api_key_set,
+    provider_config,
+    provider_default_embed_models,
+    provider_default_models,
+    provider_light_models,
     provider_name_to_enum,
+    provider_vision_models,
 )
 
 
@@ -129,3 +134,37 @@ def test_get_provider_select_options():
     assert "Anthropic" in provider_names
     assert "Ollama" in provider_names
     assert "LlamaCpp" in provider_names
+
+
+def test_current_default_profiles():
+    assert provider_default_models[LlmProvider.OPENAI] == "gpt-6.1-terra"
+    assert provider_light_models[LlmProvider.OPENAI] == "gpt-6-luna"
+    assert provider_vision_models[LlmProvider.OPENAI] == "gpt-6.1-terra"
+    assert provider_light_models[LlmProvider.OPENROUTER].endswith(":free")
+    assert provider_vision_models[LlmProvider.OPENROUTER].endswith(":free")
+    for provider in LlmProvider:
+        config = provider_config[provider]
+        assert config.default_model == provider_default_models[provider]
+        assert config.default_light_model == provider_light_models[provider]
+        assert config.default_vision_model == provider_vision_models[provider]
+        assert config.default_embeddings_model == provider_default_embed_models[provider]
+    for defaults in (
+        provider_default_models,
+        provider_light_models,
+        provider_vision_models,
+        provider_default_embed_models,
+    ):
+        assert defaults[LlmProvider.GITHUB] == ""
+        assert not {
+            "gpt-5.1",
+            "gpt-4o",
+            "gpt-4o-mini",
+            "gemini-1.5-pro-002",
+            "gemini-2.0-flash-exp",
+            "llama-3.3-70b-versatile",
+            "deepseek-chat",
+            "mistral-large-2411",
+            "pixtral-large-2411",
+        } & set(defaults.values())
+    with patch.dict(os.environ, {"GITHUB_TOKEN": "dummy"}, clear=True):
+        assert LlmProvider.GITHUB not in get_providers_with_api_keys()

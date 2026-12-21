@@ -175,7 +175,7 @@ PARAI_LOG_LEVEL=
 
 * ANTHROPIC_API_KEY is required for Anthropic. Get a key from https://console.anthropic.com/
 * OPENAI_API_KEY is required for OpenAI. Get a key from https://platform.openai.com/account/api-keys
-* GITHUB_TOKEN is required for GitHub Models. Get a free key from https://github.com/marketplace/models
+* The GitHub Models service retired July 30, 2026. The `Github` enum remains for explicit compatible endpoint configurations; use another provider for normal inference.
 * GOOGLE_API_KEY is required for Google Models. Get a free key from https://console.cloud.google.com
 * XAI_API_KEY is required for XAI. Get a free key from https://x.ai/api
 * GROQ_API_KEY is required for Groq. Get a free key from https://console.groq.com/
@@ -187,6 +187,27 @@ PARAI_LOG_LEVEL=
   already be authenticated with AWS.
 * OLLAMA_HOST optionally points at an Ollama server (defaults to http://localhost:11434).
 * No key required to use with Ollama, LlamaCpp, LiteLLM.
+
+### Default models (December 2026)
+
+The standard OpenAI default is `gpt-6.1-terra` (text, vision, structured output and tool use), and the light default is `gpt-6-luna`. Both use the Responses API with storage disabled for chat. Explicit model IDs remain supported and are not silently remapped. Use `gpt-6.2-sol` for workloads requiring the provider's recommended higher-capability GPT-5.1 successor.
+
+| Provider | Standard | Light | Vision |
+| --- | --- | --- | --- |
+| OpenAI | `gpt-6.1-terra` | `gpt-6-luna` | `gpt-6.1-terra` |
+| Anthropic | `claude-sonnet-5-5` | `claude-haiku-5-5` | `claude-sonnet-5-5` |
+| Gemini | `gemini-3.8-flash` | `gemini-3.5-flash-lite` | `gemini-3.8-flash` |
+| Groq | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` | `qwen/qwen3.8-27b` |
+| XAI | `grok-4.3` | `grok-4.3` | `grok-4.3` |
+| Mistral | `mistral-large-4-0` | `mistral-small-2603` | `mistral-large-4-0` |
+| DeepSeek | `deepseek-flash` | `deepseek-flash` | `deepseek-flash` |
+| Bedrock | `us.anthropic.claude-sonnet-5-5` | `us.anthropic.claude-haiku-5-5` | `us.anthropic.claude-sonnet-5-5` |
+| OpenRouter | `deepseek/deepseek-v4.1-flash-1214` | `google/gemma-4-26b-a4b-it:free` | `google/gemma-4-26b-a4b-it:free` |
+| Azure / LiteLLM | `gpt-5.4-mini` | `gpt-5.4-mini` | `gpt-5.4-mini` |
+
+Azure requires a matching deployed model/deployment name; LiteLLM requires a matching configured model. Bedrock defaults use US inference profiles (override for other geographic regions); no deployments are created automatically. OpenRouter light/vision preserve a free Google route, subject to rate limits and provider availability; the Gemma free endpoint supports JSON but not strict JSON-schema enforcement. Select a paid native-schema model explicitly when needed. Gemini's new default embedding model is `gemini-embedding-2`; rebuild embedding indices when changing models, never mix vectors from different models. Ollama/LlamaCpp choices remain caller-configured.
+
+Claude 5.5 omits unsupported sampling parameters. Its adaptive thinking does not provide a fixed reasoning-token budget; `max_output_tokens` still limits total output. Direct OpenAI Terra and Luna require Chat mode, not the legacy text completions API. See [the lifecycle audit](docs/model-lifecycle.md) for provider sources and migration notes.
 
 ### Open AI Compatible Providers
 

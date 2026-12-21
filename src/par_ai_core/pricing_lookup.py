@@ -117,6 +117,10 @@ def get_api_cost_model_name(*, provider_name: str = "", model_name: str) -> str:
     """
     if "inference-profile" in model_name:
         model_name = "bedrock/" + model_name.split("/")[-1]
+    elif provider_name.lower() == "groq" and not model_name.startswith("groq/"):
+        # Groq model IDs can contain upstream namespaces (openai/ or qwen/).
+        # LiteLLM's price catalog still needs the actual serving provider.
+        model_name = f"groq/{model_name}"
     elif provider_name and "/" not in model_name:
         model_name = f"{provider_name.lower()}/{model_name}"
     model_name = model_name.replace("google/", "gemini/")

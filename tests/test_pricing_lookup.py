@@ -50,6 +50,9 @@ def test_mk_usage_metadata():
         ("", "litellm/claude-3", "claude-3"),
         ("", "google/gemini-pro", "gemini/gemini-pro"),
         ("deepseek", "chat", "deepseek/chat"),
+        ("groq", "openai/gpt-oss-120b", "groq/openai/gpt-oss-120b"),
+        ("groq", "qwen/qwen3.8-27b", "groq/qwen/qwen3.8-27b"),
+        ("groq", "groq/openai/gpt-oss-20b", "groq/openai/gpt-oss-20b"),
     ],
 )
 def test_get_api_cost_model_name(provider_name: str, input_model: str, expected_model: str):

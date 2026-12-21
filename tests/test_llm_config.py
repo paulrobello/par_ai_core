@@ -20,7 +20,12 @@ from par_ai_core.llm_config import (
     ReasoningEffort,
     llm_run_manager,
 )
-from par_ai_core.llm_providers import provider_env_key_names, provider_light_models
+from par_ai_core.llm_providers import (
+    provider_default_models,
+    provider_env_key_names,
+    provider_light_models,
+    provider_vision_models,
+)
 
 
 def test_llm_config_init() -> None:
@@ -391,6 +396,9 @@ def test_llm_config_from_json_without_mode_uses_default() -> None:
         ("gpt-5", True),
         ("gpt-5-mini", True),
         ("gpt-5.1", True),
+        ("gpt-6.1-terra", True),
+        ("gpt-6-luna", True),
+        ("gpt-6.2-sol", True),
         ("gpt-4o", False),
         ("gpt-4-turbo", False),
         ("claude-3-sonnet", False),
@@ -468,6 +476,7 @@ def test_llm_config_github_api_key() -> None:
         provider=LlmProvider.GITHUB,
         model_name="github-model",
         mode=LlmMode.CHAT,
+        base_url="https://compat.example.test/v1",
     )
 
     # Mock environment variables and ChatOpenAI
@@ -1079,7 +1088,15 @@ def test_openrouter_setup() -> None:
         mock_chat.assert_called_once()
 
 
-def test_openai_light_luna_requests_use_responses(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    "model",
+    [
+        provider_light_models[LlmProvider.OPENAI],
+        provider_default_models[LlmProvider.OPENAI],
+        provider_vision_models[LlmProvider.OPENAI],
+    ],
+)
+def test_openai_defaults_requests_use_responses(monkeypatch: pytest.MonkeyPatch, model: str) -> None:
     """Exercise the actual LangChain/OpenAI request and tool result round trip offline."""
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setenv("NO_PROXY", "*")
@@ -1119,7 +1136,7 @@ def test_openai_light_luna_requests_use_responses(monkeypatch: pytest.MonkeyPatc
                 "object": "response",
                 "id": f"resp_{len(requests)}",
                 "created_at": 0,
-                "model": "gpt-6-luna",
+                "model": model,
                 "status": "completed",
                 "output": output,
                 "usage": {"input_tokens": 10, "output_tokens": 3, "total_tokens": 13},
@@ -1135,7 +1152,7 @@ def test_openai_light_luna_requests_use_responses(monkeypatch: pytest.MonkeyPatc
 
     cfg = LlmConfig(
         provider=LlmProvider.OPENAI,
-        model_name=provider_light_models[LlmProvider.OPENAI],
+        model_name=model,
         streaming=False,
         max_output_tokens=512,
         reasoning_effort=ReasoningEffort.LOW,
@@ -1151,7 +1168,7 @@ def test_openai_light_luna_requests_use_responses(monkeypatch: pytest.MonkeyPatc
     assert result.text == "Found it."
     assert result.usage_metadata is not None
     assert result.usage_metadata["total_tokens"] == 13
-    assert requests[0]["model"] == "gpt-6-luna"
+    assert requests[0]["model"] == model
     assert requests[0]["reasoning"] == {"effort": "low"}
     assert requests[0]["max_output_tokens"] == 512
     assert requests[0]["store"] is False
@@ -1177,3 +1194,97 @@ def test_luna_responses_route_preserves_streaming(monkeypatch: pytest.MonkeyPatc
     assert isinstance(chat, ChatOpenAI)
     assert chat.use_responses_api is True
     assert chat.streaming is True
+
+
+def test_github_models_retired_endpoint_rejected() -> None:
+    with pytest.raises(ValueError, match="GitHub Models retired"):
+        LlmConfig(provider=LlmProvider.GITHUB, model_name="gpt-4o").build_chat_model()
+
+
+@pytest.mark.parametrize("model,thinking", [("claude-sonnet-5-5", "between_tools"), ("claude-haiku-5-5", "disabled")])
+def test_claude_55_omits_unsupported_sampling(monkeypatch: pytest.MonkeyPatch, model: str, thinking: str) -> None:
+    from langchain_anthropic import ChatAnthropic
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    cfg = LlmConfig(
+        provider=LlmProvider.ANTHROPIC, model_name=model, temperature=0.4, top_p=0.8, top_k=10, streaming=False
+    )
+    chat = cfg.build_chat_model()
+    assert isinstance(chat, ChatAnthropic)
+    payload = chat._get_request_payload([HumanMessage(content="test")])
+    assert payload["model"] == model
+    assert not {"temperature", "top_p", "top_k"} & payload.keys()
+    assert payload["thinking"] == {"type": thinking}
+    assert payload["output_config"]["effort"] == "low"
+    assert cfg.temperature == 0.4
+
+
+def test_terra_structured_extraction(monkeypatch: pytest.MonkeyPatch) -> None:
+    from pydantic import BaseModel
+
+    class Record(BaseModel):
+        name: str
+        price: int
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+
+    def send(_client: httpx.Client, request: httpx.Request, **_kwargs: object) -> httpx.Response:
+        assert request.url.path == "/v1/responses"
+        payload = json.loads(request.content)
+        assert payload["model"] == "gpt-6.1-terra"
+        assert payload["store"] is False
+        assert payload["text"]["format"]["type"] == "json_schema"
+        assert not {"temperature", "top_p", "seed"} & payload.keys()
+        return httpx.Response(
+            200,
+            json={
+                "object": "response",
+                "id": "resp_json",
+                "created_at": 0,
+                "model": "gpt-6.1-terra",
+                "status": "completed",
+                "output": [
+                    {
+                        "type": "message",
+                        "id": "msg_1",
+                        "role": "assistant",
+                        "status": "completed",
+                        "content": [{"type": "output_text", "text": '{"name":"Reef","price":42}', "annotations": []}],
+                    }
+                ],
+                "usage": {"input_tokens": 10, "output_tokens": 3, "total_tokens": 13},
+            },
+            request=request,
+        )
+
+    monkeypatch.setattr(httpx.Client, "send", send)
+    chat = LlmConfig(
+        provider=LlmProvider.OPENAI,
+        model_name=provider_default_models[LlmProvider.OPENAI],
+        streaming=False,
+        temperature=0,
+    ).build_chat_model()
+    result = chat.with_structured_output(Record).invoke([("system", "Extract product"), ("user", "Reef: $42")])
+    assert result == Record(name="Reef", price=42)
+
+
+def test_terra_rejects_legacy_completion_mode():
+    with pytest.raises(ValueError, match="requires Chat mode"):
+        LlmConfig(provider=LlmProvider.OPENAI, model_name="gpt-6.1-terra", mode=LlmMode.BASE).build_llm_model()
+
+
+def test_deepseek_default_nonthinking_and_override(monkeypatch: pytest.MonkeyPatch):
+    from langchain_deepseek import ChatDeepSeek
+
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
+    cfg = LlmConfig(
+        provider=LlmProvider.DEEPSEEK, model_name=provider_default_models[LlmProvider.DEEPSEEK], streaming=False
+    )
+    model = cfg.build_chat_model()
+    assert isinstance(model, ChatDeepSeek)
+    payload = model._get_request_payload([HumanMessage(content="test")])
+    assert payload["extra_body"]["thinking"] == {"type": "disabled"}
+    cfg.extra_body = {"thinking": {"type": "enabled"}}
+    model = cfg.build_chat_model()
+    assert isinstance(model, ChatDeepSeek)
+    assert model._get_request_payload([HumanMessage(content="test")])["extra_body"]["thinking"] == {"type": "enabled"}
